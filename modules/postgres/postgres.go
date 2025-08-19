@@ -297,6 +297,8 @@ func (c *PostgresContainer) Restore(ctx context.Context, opts ...SnapshotOption)
 	return c.execCommandsSQL(ctx,
 		// Drop the entire database by connecting to the postgres global database
 		fmt.Sprintf(`DROP DATABASE "%s" with (FORCE)`, c.dbName),
+		// Terminate all connections to the template database
+		fmt.Sprintf(`SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = '%s' AND pid <> pg_backend_pid()`, snapshotName),
 		// Then restore the previous snapshot
 		fmt.Sprintf(`CREATE DATABASE "%s" WITH TEMPLATE "%s" OWNER "%s"`, c.dbName, snapshotName, c.user),
 	)
